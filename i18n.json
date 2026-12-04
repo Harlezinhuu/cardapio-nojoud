@@ -278,10 +278,6 @@
     "nome": "Coca-Cola KS (small glass bottle)",
     "desc": ""
    },
-   "H2OH!": {
-    "nome": "H2OH!",
-    "desc": ""
-   },
    "Refrigerante 600 ml": {
     "nome": "Soda 600 ml",
     "desc": ""
@@ -317,6 +313,10 @@
      "Small pot",
      "Medium pot"
     ]
+   },
+   "H2O": {
+    "nome": "H2O",
+    "desc": ""
    }
   }
  },
@@ -599,10 +599,6 @@
     "nome": "كوكا كولا (زجاجة صغيرة)",
     "desc": ""
    },
-   "H2OH!": {
-    "nome": "H2OH!",
-    "desc": ""
-   },
    "Refrigerante 600 ml": {
     "nome": "مشروب غازي 600 مل",
     "desc": ""
@@ -638,6 +634,10 @@
      "ركوة صغيرة",
      "ركوة وسط"
     ]
+   },
+   "H2O": {
+    "nome": "H2O",
+    "desc": ""
    }
   }
  }
