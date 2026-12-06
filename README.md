@@ -50,13 +50,6 @@ O botão com o globo, na barra de busca, troca o idioma. A escolha fica salva no
 - **Prato novo sem tradução aparece em português** nos outros idiomas. Nada quebra.
 - Em árabe a página inteira espelha (lê da direita para a esquerda). Pratos com nome de pessoa (Kamel, Deyala…) ficam com o nome em letras latinas.
 
-## Publicar no GitHub Pages
-
-1. Crie um repositório (ex.: `cardapio-nojoud`) e envie estes arquivos.
-2. Em **Settings → Pages**, escolha *Deploy from a branch*, branch `main`, pasta `/ (root)`.
-3. O site fica em `https://SEU-USUARIO.github.io/cardapio-nojoud/`.
-4. Marque **Enforce HTTPS**.
-
 ## Estrutura
 
 ```
@@ -64,8 +57,7 @@ index.html     página
 css/style.css  visual
 js/app.js      monta o cardápio a partir do menu.json
 menu.json      pratos e preços
+i18n.json      traduções (inglês e árabe)
 img/           fotos, logo e arabesco
 fonts/         fontes (SIL Open Font License)
 ```
-
-Segurança: ver [SEGURANCA.md](SEGURANCA.md).
