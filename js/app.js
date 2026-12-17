@@ -36,7 +36,7 @@
     tag_vegano: 'Vegano', tag_sim: 'Vegetariano', tag_opcao: 'Opção vegetariana', tag_troca: 'Pode trocar para vegano ou vegetariano', tag_encomenda: 'Sob encomenda',
     fechar: 'Fechar', topo: 'Voltar ao topo',
     onde: 'Onde estamos', como_chegar: 'Como chegar', horario: 'Horário', contato: 'Contato',
-    telefone: 'Telefone', whatsapp: 'WhatsApp', entrega: 'Fazemos entrega por Uber Moto. Peça pelo WhatsApp.',
+    telefone: 'Telefone', whatsapp: 'WhatsApp', entrega: 'Quer receber em casa? Faça o pedido pelo WhatsApp e chame o Uber Moto quando avisarmos que está pronto.',
     pedir: 'Pedir pelo WhatsApp', ligar: 'Ligar', instagram: 'Instagram',
     wa_msg: 'Olá! Vi o cardápio e gostaria de fazer um pedido.',
     dias: null, fechado: 'Fechado',
