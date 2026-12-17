@@ -24,6 +24,18 @@ Tudo fica no `menu.json`. Cada prato tem este formato:
 
 Depois de mudar, atualize também o campo `atualizado` no topo do arquivo.
 
+## Pedido pelo WhatsApp
+
+O cliente escolhe os pratos, abre "Ver pedido" e o WhatsApp abre com a mensagem pronta (itens, sabores, total, nome e se vai de Uber Moto ou vem buscar). Nada passa por servidor: quem envia é o próprio cliente. O Uber Moto é chamado e pago pelo cliente, então o site não pede endereço.
+
+- **Desligar tudo:** em `info`, mude `"pedido_whatsapp"` para `false`. O cardápio volta a ser só leitura.
+- `escolhas` (opcional): o que o cliente precisa escolher no prato. Exemplo: `{"nome": "Sabor", "opcoes": ["Carne", "Frango"]}`.
+  - `"preco": 0` mostra a escolha só para o primeiro preço do prato (`1` é o segundo, e assim por diante).
+  - `"texto": true`, no lugar de `opcoes`, abre um campo para escrever.
+- `troca` (opcional): texto de uma troca que o cliente pode marcar, como `"Trocar a kafta por falafel"`.
+- Opção nova sem tradução em `opcoes`, no `i18n.json`, aparece em português.
+- A mensagem sai sempre em português. O cliente consegue editar o texto antes de enviar, então **confira o total** ao receber.
+
 ## Horário e dias fechados
 
 Em `info.horarios` fica o horário normal de cada dia da semana (`"12:00 – 16:00"` ou `"Fechado"`).

@@ -44,7 +44,20 @@
     fechado_abre_amanha: 'Fechado agora · abre amanhã às {h}', fechado_abre_dia: 'Fechado agora · abre {d} às {h}',
     excecao_hoje: '{texto} hoje · abre {quando} às {h}', amanha: 'amanhã', fechado_agora: 'Fechado agora', excecao: null,
     precos: 'Preços em reais.', atualizado: 'Preços atualizados em {d}.', atualizado_valor: null,
-    falha: 'Não foi possível carregar o cardápio. Tente recarregar a página.'
+    falha: 'Não foi possível carregar o cardápio. Tente recarregar a página.',
+    ped_add: 'Adicionar', ped_adicionado: 'Adicionado: {d}', ped_ver: 'Ver pedido', ped_item: '1 item', ped_itens: '{n} itens',
+    ped_titulo: 'Seu pedido', ped_opcao: 'Opção', ped_escolha: 'Escolha uma opção', ped_escreva: 'Escreva aqui',
+    ped_qtd: 'Quantidade', ped_menos: 'Diminuir', ped_mais: 'Aumentar', ped_obs: 'Alguma observação?', ped_obs_ph: 'Ex.: sem cebola',
+    ped_veg: 'Quero a versão vegetariana ou vegana',
+    ped_mesa: 'Está no restaurante? Peça para a gente na mesa.',
+    ped_como: 'Como você quer receber?', ped_entrega: 'Uber Moto', ped_retirada: 'Vou buscar',
+    ped_nome: 'Seu nome', ped_falta: 'Preencha este campo',
+    ped_total: 'Total', ped_uber: 'Quem chama o Uber Moto é você, pelo seu app',
+    ped_uber_nota: 'Espere avisarmos no WhatsApp que o pedido está pronto. A corrida sai daqui e é paga por você no app:',
+    ped_enviar: 'Enviar pelo WhatsApp', ped_envio_nota: 'O WhatsApp abre com o pedido escrito. É só tocar em enviar. O prazo a gente combina por lá.',
+    ped_pag: 'Pagamento', ped_pix: 'Só por Pix. Mandamos a chave no WhatsApp depois de confirmar o pedido.',
+    ped_fechado: 'Pode mandar o pedido agora. Respondemos quando abrirmos.',
+    ped_remover: 'Remover', ped_vazio: 'Seu pedido está vazio.', ped_limpar: 'Esvaziar pedido', ped_voltar: 'Continuar escolhendo'
   };
   const LANGS = { pt: { code: 'PT', html: 'pt-BR', dir: 'ltr' }, en: { code: 'EN', html: 'en', dir: 'ltr' }, ar: { code: 'ع', html: 'ar', dir: 'rtl' } };
   let lang = 'pt', I18N = {};
@@ -64,7 +77,7 @@
     if (!raw || typeof raw !== 'object') return out;
     for (const l of ['en', 'ar']) {
       const src = raw[l]; if (!src || typeof src !== 'object') continue;
-      const ui = {}, secoes = {}, itens = {};
+      const ui = {}, secoes = {}, itens = {}, opcoes = {};
       for (const [k, v] of Object.entries(src.ui || {})) {
         if (k in PT && typeof v === 'string' && v.length <= 200) ui[k] = v;
         if (k === 'dias' && Array.isArray(v) && v.length === 7 && v.every(d => str(d, 20))) ui.dias = v;
@@ -79,7 +92,8 @@
         if (Array.isArray(v.rotulos) && v.rotulos.length <= 6 && v.rotulos.every(r => str(r, 80))) it.rotulos = v.rotulos;
         itens[k] = it;
       }
-      out[l] = { ui, secoes, itens };
+      for (const [k, v] of Object.entries(src.opcoes || {})) if (k.length <= 80 && str(v, 80)) opcoes[k] = v;
+      out[l] = { ui, secoes, itens, opcoes };
     }
     return out;
   }
@@ -91,6 +105,7 @@
     const precos = it.precos.map(([l, v]) => [l ? ((tr.rotulos && tr.rotulos[r++]) || l) : '', v]);
     return { ...it, nome: tr.nome || it.nome, desc: tr.desc != null ? tr.desc : it.desc, obs: it.obs ? (tr.obs || it.obs) : it.obs, precos };
   }
+  const opt = v => (lang !== 'pt' && I18N[lang] && I18N[lang].opcoes[v]) || v; // sabores e trocas no idioma atual
   const secName = s => (lang !== 'pt' && I18N[lang] && I18N[lang].secoes[s.id]) || s.nome;
 
   /* ---------- validação do menu.json ---------- */
@@ -116,6 +131,14 @@
     if (it.obs != null && !str(it.obs, 60)) return false;
     return true;
   }
+  // escolhas do pedido (sabor, acompanhamento…): o que vier errado é ignorado e o prato continua no cardápio
+  function cleanEscolhas(lista, nPrecos) {
+    if (!Array.isArray(lista)) return [];
+    return lista.filter(e => e && str(e.nome, 60) && e.nome.trim() &&
+      (e.preco == null || (Number.isInteger(e.preco) && e.preco >= 0 && e.preco < nPrecos)) &&
+      (e.texto === true || (Array.isArray(e.opcoes) && e.opcoes.length > 1 && e.opcoes.length <= 12 && e.opcoes.every(o => str(o, 60) && o.trim()))))
+      .slice(0, 12);
+  }
   function clean(data) {
     if (!data || !Array.isArray(data.secoes)) throw new Error('menu.json inválido');
     return {
@@ -130,7 +153,7 @@
             const ok = validItem(it, s.lista === true);
             if (!ok) console.warn('Item ignorado no menu.json:', it && it.nome);
             return ok;
-          })
+          }).map(it => ({ ...it, escolhas: cleanEscolhas(it.escolhas, it.precos.length), troca: str(it.troca, 80) ? it.troca : '' }))
         }))
         .filter(s => s.itens.length)
     };
@@ -144,6 +167,7 @@
     if (typeof i.telefone === 'string' && /^[\d\s()+-]{8,20}$/.test(i.telefone)) out.telefone = i.telefone;
     if (typeof i.whatsapp === 'string' && /^\d{10,13}$/.test(i.whatsapp)) out.whatsapp = i.whatsapp;
     if (typeof i.whatsapp_exibicao === 'string' && /^[\d\s()+-]{8,20}$/.test(i.whatsapp_exibicao)) out.whatsappTxt = i.whatsapp_exibicao;
+    out.pedido = i.pedido_whatsapp === true && !!out.whatsapp;
     if (typeof i.instagram === 'string' && /^[A-Za-z0-9._]{1,30}$/.test(i.instagram)) out.instagram = i.instagram;
     if (Array.isArray(i.horarios) && i.horarios.length === 7 &&
         i.horarios.every(x => Array.isArray(x) && x.length === 2 && str(x[0], 12) && str(x[1], 30))) out.horarios = i.horarios;
@@ -179,23 +203,31 @@
     }
     return h('div', { class: 'ph' }, pic);
   }
-  function details(it, titleId) {
+  const podePedir = () => !!(DATA && DATA.info && DATA.info.pedido);
+  function plus() {
+    const s = document.createElementNS(SVGNS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'i-plus');
+    const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', 'M12 5v14M5 12h14'); s.append(p);
+    return s;
+  }
+  function details(it, titleId, semPrecos) {
     return h('div', { class: 'body' },
       h('h3', { text: it.nome, id: titleId || null }),
       it.desc ? h('p', { class: 'desc', text: it.desc }) : null,
       tags(it),
-      h('div', { class: 'prices' }, priceBlock(it.precos)));
+      semPrecos ? null : h('div', { class: 'prices' }, priceBlock(it.precos)));
   }
   const togo = it => it.viagem ? h('div', { class: 'togo' }, 'Para viagem: ', h('b', { text: '+ R$ ' + it.viagem })) : null;
 
   function card(it, i) {
     return h('button', { class: 'card reveal', type: 'button', 'data-i': i, 'aria-haspopup': 'dialog' },
-      photo(it, '', true), details(it), togo(it));
+      photo(it, '', true), details(it), togo(it), podePedir() ? h('span', { class: 'add-mark', 'aria-hidden': 'true' }, plus()) : null);
   }
   function row(it, i) {
     return h('div', { class: it.precos.length > 1 ? 'row multi' : 'row', 'data-i': i },
       h('h3', { text: it.nome }),
-      h('div', { class: 'rp' }, it.precos.map(([l, v]) => h('div', {}, l ? h('span', { text: l }) : null, h('b', { dir: 'ltr', text: 'R$ ' + v })))));
+      h('div', { class: 'rp' }, it.precos.map(([l, v], p) => h('div', {}, l ? h('span', { text: l }) : null, h('b', { dir: 'ltr', text: 'R$ ' + v }),
+        podePedir() ? h('button', { class: 'add-mark', type: 'button', 'data-add': i, 'data-p': p, 'aria-label': [T('ped_add'), it.nome, l].filter(Boolean).join(' ') }, plus()) : null))));
   }
 
   function staticTexts() {
@@ -224,6 +256,7 @@
         // a busca encontra o prato pelo nome no idioma atual e também em português
         it._key = norm([it.nome, it.desc || '', it.obs || '', ...it.precos.map(p => p[0]), base.nome, base.desc || '', s.lista ? 'bebida drink مشروب' : ''].join(' '));
         it._sec = s.id;
+        it._base = base;
         items.push(it);
         list.append(s.lista ? row(it, i) : card(it, i));
       });
@@ -244,6 +277,7 @@
       }, 60000);
     }
     if (data.atualizado) $('#upd').textContent = fmt('atualizado', { d: T('atualizado_valor') || data.atualizado });
+    paintBar();
     watch();
     if ($('#q').value.trim() || $('#veg').getAttribute('aria-pressed') === 'true') filter();
   }
@@ -377,13 +411,16 @@
   /* ---------- detalhe do prato ---------- */
   const dlg = $('#dlg');
   let lastFocus = null;
-  function openItem(i) {
+  function openItem(i, preco) {
     const it = items[i];
-    if (!it || !it.foto) return;
+    if (!it || (!it.foto && !podePedir())) return;
     lastFocus = document.activeElement;
-    dlg.replaceChildren(
+    const pedir = podePedir();
+    dlg.className = it.foto ? '' : 'semfoto';
+    dlg.replaceChildren(...[
       h('button', { class: 'x', type: 'button', 'aria-label': T('fechar'), text: '×' }),
-      photo(it, it.nome, false, true), details(it, 'dlg-title'), togo(it));
+      it.foto ? photo(it, it.nome, false, true) : null, details(it, 'dlg-title', pedir && it.precos.length > 1), togo(it),
+      pedir ? orderForm(it, i, preco) : null].filter(Boolean));
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
   }
   function closeItem() { if (dlg.open) dlg.close(); }
@@ -392,7 +429,212 @@
   $('#menu').addEventListener('click', e => {
     const c = e.target.closest('.card');
     if (c) openItem(+c.dataset.i);
+    const a = e.target.closest('[data-add]');
+    if (!a) return;
+    const it = items[+a.dataset.add], p = +a.dataset.p;
+    if (it._base.escolhas.length) openItem(+a.dataset.add, p); // bebida que precisa dizer qual
+    else addLine({ k: keyOf(it._base), p, c: [], t: false, o: '', n: 1 });
   });
+
+  /* ---------- pedido pelo WhatsApp ----------
+     Nada é enviado para servidor nenhum: o pedido fica só nesta aba (sessionStorage) e vira um texto
+     que o próprio cliente manda no WhatsApp. O nome não é guardado.
+     A mensagem sai sempre em português, que é o que a cozinha lê, mesmo com o cardápio em outro idioma. */
+  const MAXN = 30, MAXL = 40;
+  const keyOf = base => base.foto || base.nome;
+  const cents = v => { const [a, b] = v.split(','); return a * 100 + +b; };
+  const money = c => 'R$ ' + Math.floor(c / 100).toLocaleString('pt-BR') + ',' + String(c % 100).padStart(2, '0');
+  // texto digitado pelo cliente: uma linha só e sem os sinais de formatação do WhatsApp
+  const tidy = (v, max) => String(v || '').replace(/[\u0000-\u001f\u007f\u2028\u2029*_~`]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  let cart = null;
+  const findItem = k => items.find(it => keyOf(it._base) === k);
+  const groupsOf = (base, p) => base.escolhas.filter(e => e.preco == null || e.preco === p);
+
+  function validLine(l) {
+    if (!l || typeof l !== 'object' || typeof l.k !== 'string') return false;
+    const it = findItem(l.k); if (!it) return false;
+    const b = it._base;
+    if (!Number.isInteger(l.p) || !b.precos[l.p] || !Number.isInteger(l.n) || l.n < 1 || l.n > MAXN || !str(l.o, 140) || typeof l.t !== 'boolean') return false;
+    const g = groupsOf(b, l.p);
+    return Array.isArray(l.c) && l.c.length === g.length && g.every((e, i) => (e.texto ? str(l.c[i], 80) && l.c[i] : e.opcoes.includes(l.c[i])));
+  }
+  function loadCart() {
+    if (cart) return;
+    try { cart = JSON.parse(sessionStorage.getItem('nojoud-pedido')); } catch (_) { cart = null; }
+    cart = Array.isArray(cart) ? cart.filter(validLine).slice(0, MAXL) : [];
+  }
+  function saveCart() { try { sessionStorage.setItem('nojoud-pedido', JSON.stringify(cart)); } catch (_) { /* sem armazenamento: tudo bem */ } paintBar(); }
+  const count = () => cart.reduce((s, l) => s + l.n, 0);
+  const lineCents = l => cents(findItem(l.k)._base.precos[l.p][1]) * l.n;
+  const total = () => cart.reduce((s, l) => s + lineCents(l), 0);
+  const same = (a, b) => a.k === b.k && a.p === b.p && a.t === b.t && a.o === b.o && JSON.stringify(a.c) === JSON.stringify(b.c);
+
+  function addLine(l) {
+    loadCart();
+    const old = cart.find(x => same(x, l));
+    if (old) old.n = Math.min(MAXN, old.n + l.n);
+    else if (cart.length < MAXL) cart.push(l);
+    saveCart();
+    $('#live').textContent = fmt('ped_adicionado', { d: findItem(l.k).nome });
+    const bar = $('#order-bar');
+    bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump');
+  }
+  function paintBar() {
+    const bar = $('#order-bar');
+    if (!podePedir()) { bar.hidden = true; document.body.classList.remove('has-order'); return; }
+    loadCart();
+    const n = count();
+    bar.hidden = !n;
+    document.body.classList.toggle('has-order', !!n);
+    bar.replaceChildren(h('span', { class: 'n', text: n === 1 ? T('ped_item') : fmt('ped_itens', { n }) }), h('span', { class: 'go', text: T('ped_ver') }), h('b', { dir: 'ltr', text: money(total()) }));
+  }
+  function stepper(n, onChange, min) {
+    const out = h('output', { 'aria-live': 'polite', text: n });
+    const b = (t, d, txt) => { const x = h('button', { type: 'button', 'aria-label': t, text: txt }); x.addEventListener('click', () => { const v = Math.min(MAXN, Math.max(min, n + d)); if (v !== n) { n = v; out.textContent = n; onChange(n); } }); return x; };
+    return h('div', { class: 'step', role: 'group', 'aria-label': T('ped_qtd'), dir: 'ltr' }, b(T('ped_menos'), -1, '−'), out, b(T('ped_mais'), 1, '+'));
+  }
+  let uid = 0;
+  function radios(legend, opts, checked, onPick) { // opts: [valor, texto, preço?]
+    const name = 'g' + (++uid);
+    const fs = h('fieldset', { class: 'opts' }, h('legend', { text: legend }), opts.map(([v, txt, pr]) => {
+      const inp = h('input', { type: 'radio', name, checked: v === checked });
+      inp.addEventListener('change', () => { fs.classList.remove('miss'); onPick(v); });
+      return h('label', {}, inp, h('span', { text: txt }), pr ? h('b', { dir: 'ltr', text: 'R$ ' + pr }) : null);
+    }));
+    return fs;
+  }
+  function field(label, attrs, onInput) {
+    const inp = h('input', { type: 'text', autocomplete: 'off', ...attrs });
+    const el = h('label', { class: 'field' }, h('span', { text: label }), inp, h('em', { text: T('ped_falta') }));
+    inp.addEventListener('input', () => { el.classList.remove('miss'); inp.removeAttribute('aria-invalid'); if (onInput) onInput(inp.value); });
+    el.value = max => tidy(inp.value, max);
+    el.miss = () => { el.classList.add('miss'); inp.setAttribute('aria-invalid', 'true'); };
+    return el;
+  }
+
+  function orderForm(it, i, preco) {
+    const base = it._base;
+    let p = preco || 0, n = 1, picks = [];
+    const zone = h('div', { class: 'zone' });
+    const btnPrice = h('b', { dir: 'ltr' });
+    const paint = () => { btnPrice.textContent = money(cents(base.precos[p][1]) * n); };
+    const groups = () => {
+      picks = groupsOf(base, p).map(e => ({ e, v: '', el: null }));
+      zone.replaceChildren(...picks.map(g => {
+        g.el = g.e.texto
+          ? field(opt(g.e.nome), { placeholder: T('ped_escreva'), maxlength: 80 }, v => { g.v = tidy(v, 80); })
+          : radios(opt(g.e.nome), g.e.opcoes.map(o => [o, opt(o)]), null, v => { g.v = v; });
+        return g.el;
+      }));
+    };
+    groups(); paint();
+    const troca = base.troca || (base.veg === 'troca' ? 'veg' : '');
+    const chk = troca ? h('input', { type: 'checkbox' }) : null;
+    const obs = field(T('ped_obs'), { placeholder: T('ped_obs_ph'), maxlength: 140 });
+    const add = h('button', { class: 'send', type: 'button' }, h('span', { text: T('ped_add') }), btnPrice);
+    add.addEventListener('click', () => {
+      const bad = picks.filter(g => !g.v);
+      if (bad.length) {
+        bad.forEach(g => { if (g.el.miss) g.el.miss(); else g.el.classList.add('miss'); });
+        bad[0].el.scrollIntoView({ block: 'center' });
+        bad[0].el.querySelector('input').focus({ preventScroll: true });
+        return;
+      }
+      addLine({ k: keyOf(base), p, c: picks.map(g => g.v), t: !!(chk && chk.checked), o: obs.value(140), n });
+      closeItem();
+    });
+    return h('div', { class: 'order' },
+      base.precos.length > 1 ? radios(T('ped_opcao'), it.precos.map(([l, v], x) => [x, l, v]), p, v => { p = v; groups(); paint(); }) : null,
+      zone,
+      chk ? h('label', { class: 'check' }, chk, h('span', { text: troca === 'veg' ? T('ped_veg') : opt(troca) })) : null,
+      obs,
+      h('div', { class: 'foot' }, stepper(1, v => { n = v; paint(); }, 1), add));
+  }
+
+  // o que o cliente escolheu nesta linha; pt = texto que vai para a cozinha
+  function lineNotes(l, pt) {
+    const it = findItem(l.k), b = it._base, g = groupsOf(b, l.p), tr = pt ? (x => x) : opt, out = [];
+    const label = (pt ? b : it).precos[l.p][0];
+    if (label && !g.some(e => e.preco != null)) out.push(label);
+    g.forEach((e, i) => out.push((pt && !e.texto ? e.nome + ': ' : '') + tr(l.c[i])));
+    if (l.t) out.push(b.troca ? tr(b.troca) : (pt ? 'Versão vegetariana/vegana' : T('ped_veg')));
+    return out;
+  }
+
+  const cdlg = $('#cart');
+  let modo = 'uber'; // 'uber' = o cliente chama o Uber Moto; 'retirada' = vem buscar
+  function openCart() {
+    const list = h('div', { class: 'lines' }), tot = h('b', { dir: 'ltr' });
+    const body = h('div', { class: 'cart-body' });
+    const f = {
+      nome: field(T('ped_nome'), { maxlength: 60, autocomplete: 'name' })
+    };
+    const uber = h('div', { class: 'pix' }, h('b', { text: T('ped_uber') }), h('span', { text: T('ped_uber_nota') }),
+      DATA.info.endereco ? h('span', { class: 'from', dir: 'ltr', text: DATA.info.endereco }) : null);
+    const setModo = m => { modo = m; uber.hidden = m !== 'uber'; };
+    const st = DATA.info.horarios ? status(DATA.info.horarios, DATA.info.excecoes) : null;
+    const go = h('a', { class: 'send wa', href: '#', target: '_blank', rel: 'noopener noreferrer' }, h('span', { text: T('ped_enviar') }));
+    go.addEventListener('click', e => {
+      const semNome = !f.nome.value(60);
+      if (semNome || !cart.length) {
+        e.preventDefault();
+        if (semNome) { f.nome.miss(); f.nome.querySelector('input').focus(); }
+        return;
+      }
+      go.href = `https://wa.me/${DATA.info.whatsapp}?text=${encodeURIComponent(message(f))}`;
+    });
+    const paint = () => {
+      if (!cart.length) {
+        body.replaceChildren(h('p', { class: 'cart-empty', text: T('ped_vazio') }));
+        return;
+      }
+      tot.textContent = money(total());
+      list.replaceChildren(...cart.map(l => {
+        const it = findItem(l.k), notes = lineNotes(l, false), price = h('b', { dir: 'ltr', text: money(lineCents(l)) });
+        const rm = h('button', { class: 'rm', type: 'button', text: T('ped_remover'), 'aria-label': T('ped_remover') + ' ' + it.nome });
+        rm.addEventListener('click', () => { cart.splice(cart.indexOf(l), 1); saveCart(); paint(); $('.x', cdlg).focus(); });
+        return h('div', { class: 'line' },
+          h('div', { class: 'lt' }, h('h3', { text: it.nome }), price),
+          notes.length ? h('p', { text: notes.join(' · ') }) : null,
+          l.o ? h('p', { class: 'ob', text: l.o }) : null,
+          it.encomenda ? h('p', { class: 'ob', text: T('tag_encomenda') }) : null,
+          h('div', { class: 'lb' }, stepper(l.n, v => { l.n = v; price.textContent = money(lineCents(l)); tot.textContent = money(total()); saveCart(); }, 1), rm));
+      }));
+    };
+    body.append(...[
+      h('p', { class: 'here', text: T('ped_mesa') }),
+      list,
+      h('div', { class: 'total' }, h('span', { text: T('ped_total') }), tot),
+      radios(T('ped_como'), [['uber', T('ped_entrega')], ['retirada', T('ped_retirada')]], modo, setModo),
+      uber, f.nome,
+      st && !st.open ? h('p', { class: 'closed-note' }, h('b', { text: st.text }), ' ' + T('ped_fechado')) : null,
+      h('p', { class: 'pix' }, h('b', { text: T('ped_pag') }), h('span', { text: T('ped_pix') })),
+      go, h('p', { class: 'hint', text: T('ped_envio_nota') })].filter(Boolean));
+    body.querySelectorAll('.opts')[0].classList.add('two');
+    setModo(modo); paint();
+    const x = h('button', { class: 'x', type: 'button', 'aria-label': T('fechar'), text: '×' });
+    cdlg.replaceChildren(h('div', { class: 'cart-top' }, h('h2', { id: 'cart-title', text: T('ped_titulo') }), x), body);
+    if (typeof cdlg.showModal === 'function') cdlg.showModal(); else cdlg.setAttribute('open', '');
+    cdlg.scrollTop = 0;
+  }
+  function message(f) {
+    const L = ['*Pedido pelo cardápio digital*', ''];
+    cart.forEach(l => {
+      const b = findItem(l.k)._base, notes = lineNotes(l, true);
+      L.push(`*${l.n}x ${b.nome}* - ${money(lineCents(l))}`);
+      notes.forEach(t => L.push('   ' + t));
+      if (b.encomenda) L.push('   (sob encomenda)');
+      if (l.o) L.push('   Obs.: ' + l.o);
+    });
+    L.push('', `*Total: ${money(total())}*`, '', 'Nome: ' + f.nome.value(60));
+    L.push(modo === 'uber' ? '*Uber Moto chamado pelo cliente* (avisar quando estiver pronto)' : '*Cliente vem buscar*');
+    L.push('Pagamento: Pix');
+    if (lang !== 'pt') L.push('', 'Cliente usou o cardápio em ' + (lang === 'ar' ? 'árabe' : 'inglês') + '.');
+    return L.join('\n');
+  }
+  $('#order-bar').addEventListener('click', openCart);
+  cdlg.addEventListener('click', e => { if (e.target === cdlg || e.target.closest('.x')) cdlg.close(); });
+  cdlg.addEventListener('close', () => { if (!$('#order-bar').hidden) $('#order-bar').focus({ preventScroll: true }); });
 
   /* ---------- controles ---------- */
   $('#q').addEventListener('input', filter);

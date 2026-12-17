@@ -43,7 +43,8 @@
         "data": "2026-11-23",
         "texto": "Fechado para limpeza"
       }
-    ]
+    ],
+    "pedido_whatsapp": true
   },
   "secoes": [
     {
@@ -155,7 +156,8 @@
             ]
           ],
           "veg": "troca",
-          "obs": "Pode trocar o kibe cru por falafel"
+          "obs": "Pode trocar o kibe cru por falafel",
+          "troca": "Trocar o kibe cru por falafel"
         },
         {
           "nome": "Kibe Cru",
@@ -201,7 +203,27 @@
               "16,90"
             ]
           ],
-          "veg": "opcao"
+          "veg": "opcao",
+          "escolhas": [
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Carne",
+                "Queijo",
+                "Zaatar",
+                "Verdura"
+              ],
+              "preco": 0
+            },
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Queijo com zaatar",
+                "Carne com queijo"
+              ],
+              "preco": 1
+            }
+          ]
         },
         {
           "nome": "Kibe Frito",
@@ -224,7 +246,19 @@
               "28,90"
             ]
           ],
-          "veg": "opcao"
+          "veg": "opcao",
+          "escolhas": [
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Carne",
+                "Frango",
+                "Misto (carne e frango)",
+                "Kafta",
+                "Falafel"
+              ]
+            }
+          ]
         },
         {
           "nome": "Kebab do Jorjão",
@@ -248,7 +282,59 @@
               "66,90"
             ]
           ],
-          "veg": "opcao"
+          "veg": "opcao",
+          "escolhas": [
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Frango",
+                "Falafel"
+              ],
+              "preco": 0
+            },
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Carne",
+                "Kafta",
+                "Misto (carne e frango)"
+              ],
+              "preco": 1
+            },
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Frango",
+                "Falafel"
+              ],
+              "preco": 2
+            },
+            {
+              "nome": "Acompanhamento",
+              "opcoes": [
+                "Humus",
+                "Batata frita"
+              ],
+              "preco": 2
+            },
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Carne",
+                "Kafta",
+                "Misto (carne e frango)"
+              ],
+              "preco": 3
+            },
+            {
+              "nome": "Acompanhamento",
+              "opcoes": [
+                "Humus",
+                "Batata frita"
+              ],
+              "preco": 3
+            }
+          ]
         },
         {
           "nome": "Combo Shawarma",
@@ -260,7 +346,26 @@
               "48,90"
             ]
           ],
-          "veg": "opcao"
+          "veg": "opcao",
+          "escolhas": [
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Carne",
+                "Frango",
+                "Misto (carne e frango)",
+                "Kafta",
+                "Falafel"
+              ]
+            },
+            {
+              "nome": "Acompanhamento",
+              "opcoes": [
+                "Humus",
+                "Batata frita"
+              ]
+            }
+          ]
         },
         {
           "nome": "Araes",
@@ -305,6 +410,16 @@
               "Dois sabores",
               "33,90"
             ]
+          ],
+          "escolhas": [
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Carne",
+                "Queijo"
+              ],
+              "preco": 0
+            }
           ]
         },
         {
@@ -316,6 +431,15 @@
               "",
               "54,90"
             ]
+          ],
+          "escolhas": [
+            {
+              "nome": "Sabor",
+              "opcoes": [
+                "Carne",
+                "Frango"
+              ]
+            }
           ]
         },
         {
@@ -354,6 +478,12 @@
               "Média",
               "68,90"
             ]
+          ],
+          "escolhas": [
+            {
+              "nome": "Quais sabores?",
+              "texto": true
+            }
           ]
         }
       ]
@@ -425,7 +555,8 @@
               "68,90"
             ]
           ],
-          "veg": "troca"
+          "veg": "troca",
+          "troca": "Trocar a kafta por falafel"
         },
         {
           "nome": "Sujuk",
@@ -457,7 +588,8 @@
             ]
           ],
           "veg": "troca",
-          "obs": "Pode trocar o contrafilé por falafel"
+          "obs": "Pode trocar o contrafilé por falafel",
+          "troca": "Trocar o contrafilé por falafel"
         },
         {
           "nome": "Ahmude",
@@ -551,7 +683,8 @@
               "49,90"
             ]
           ],
-          "veg": "troca"
+          "veg": "troca",
+          "troca": "Trocar o shawarma de frango por falafel"
         },
         {
           "nome": "Aziza",
@@ -625,6 +758,12 @@
               "",
               "7,90"
             ]
+          ],
+          "escolhas": [
+            {
+              "nome": "Qual refrigerante?",
+              "texto": true
+            }
           ]
         },
         {
@@ -655,6 +794,12 @@
               "",
               "10,90"
             ]
+          ],
+          "escolhas": [
+            {
+              "nome": "Qual refrigerante?",
+              "texto": true
+            }
           ]
         },
         {
